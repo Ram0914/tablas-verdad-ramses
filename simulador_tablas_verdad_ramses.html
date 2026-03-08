@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Simulador Profesional de Tablas de Verdad</title>
+<style>
+body{font-family:Arial;background:#eef2f7;text-align:center;padding:20px}
+#nombre{position:absolute;top:10px;left:15px;font-weight:bold;font-size:18px}
+h1{margin-top:10px}
+select,button{padding:8px 14px;margin:10px;font-size:15px}
+table{margin:auto;border-collapse:collapse;margin-top:20px}
+th,td{border:1px solid #333;padding:10px;width:70px;text-align:center}
+input{width:40px;text-align:center;font-size:16px}
+.correct{background:#8df58d}
+.incorrect{background:#ff9a9a}
+#score{margin-top:15px;font-size:18px;font-weight:bold}
+</style>
+</head>
+<body>
+
+<div id="nombre">RAMSES</div>
+
+<h1>Simulador de Tablas de Verdad</h1>
+<p>Completa la última columna usando <b>V</b> o <b>F</b>.</p>
+
+<label>Nivel:</label>
+<select id="nivel" onchange="nueva()">
+<option value="facil">Fácil (p,q)</option>
+<option value="medio">Medio (p,q,r)</option>
+<option value="dificil">Difícil</option>
+</select>
+
+<button onclick="modoExamen()">Modo examen (10 preguntas)</button>
+
+<h2 id="prop"></h2>
+
+<table id="tabla">
+<thead id="thead"></thead>
+<tbody></tbody>
+</table>
+
+<button onclick="verificar()">Verificar</button>
+<button onclick="nueva()">Nueva proposición</button>
+
+<div id="score">Aciertos: 0 | Intentos: 0</div>
+
+<script>
+let aciertos=0
+let intentos=0
+let actual
+let filas=[]
+let preguntasExamen=0
+let modoExam=false
+
+const facil=[
+{texto:"p ∧ q",func:(p,q)=>p&&q},
+{texto:"p ∨ q",func:(p,q)=>p||q},
+{texto:"p → q",func:(p,q)=>!p||q},
+{texto:"p ↔ q",func:(p,q)=>p===q}
+]
+
+const medio=[
+{texto:"p ∧ q ∧ r",func:(p,q,r)=>p&&q&&r},
+{texto:"p ∨ q ∨ r",func:(p,q,r)=>p||q||r},
+{texto:"(p ∧ q) → r",func:(p,q,r)=>(!(p&&q))||r},
+{texto:"p ∧ (q ∨ r)",func:(p,q,r)=>p&&(q||r)}
+]
+
+const dificil=[
+{texto:"(p ∧ q) ∨ r",func:(p,q,r)=>(p&&q)||r},
+{texto:"(p → q) ∧ r",func:(p,q,r)=>(!p||q)&&r},
+{texto:"¬p ∨ (q ∧ r)",func:(p,q,r)=>(!p)||(q&&r)},
+{texto:"(p ↔ q) ∨ r",func:(p,q,r)=>(p===q)||r},
+{texto:"(p ∧ q) → (¬r ∨ p)",func:(p,q,r)=>(!(p&&q))||((!r)||p)}
+]
+
+function generarFilas(vars){
+if(vars===2){
+return [[true,true],[true,false],[false,true],[false,false]]
+}
+return [
+[true,true,true],[true,true,false],[true,false,true],[true,false,false],
+[false,true,true],[false,true,false],[false,false,true],[false,false,false]
+]
+}
+
+function elegirLista(){
+let nivel=document.getElementById("nivel").value
+if(nivel==="facil")return {lista:facil,vars:2}
+if(nivel==="medio")return {lista:medio,vars:3}
+return {lista:dificil,vars:3}
+}
+
+function nueva(){
+let config=elegirLista()
+let lista=config.lista
+let vars=config.vars
+
+actual=lista[Math.floor(Math.random()*lista.length)]
+filas=generarFilas(vars)
+
+document.getElementById("prop").innerText=actual.texto
+
+let thead=document.getElementById("thead")
+let tbody=document.querySelector("tbody")
+
+thead.innerHTML=""
+tbody.innerHTML=""
+
+let encabezado="<tr><th>p</th><th>q</th>"
+if(vars===3)encabezado+="<th>r</th>"
+encabezado+="<th>Resultado</th></tr>"
+
+thead.innerHTML=encabezado
+
+filas.forEach((fila,i)=>{
+let tr=document.createElement("tr")
+let celdas=""
+
+fila.forEach(v=>{
+ celdas+=`<td>${v?"V":"F"}</td>`
+})
+
+celdas+=`<td><input id="r${i}" maxlength="1"></td>`
+
+tr.innerHTML=celdas
+
+tbody.appendChild(tr)
+})
+}
+
+function verificar(){
+filas.forEach((f,i)=>{
+let correcto=actual.func(...f)
+let input=document.getElementById("r"+i)
+
+let user=input.value.toUpperCase()==="V"
+
+if(user===correcto){
+input.className="correct"
+aciertos++
+}else{
+input.className="incorrect"
+}
+
+intentos++
+})
+
+if(modoExam){
+preguntasExamen++
+if(preguntasExamen>=10){
+alert("Examen terminado. Aciertos: "+aciertos+" de "+intentos)
+modoExam=false
+preguntasExamen=0
+}
+}
+
+actualizarScore()
+}
+
+function actualizarScore(){
+document.getElementById("score").innerText=`Aciertos: ${aciertos} | Intentos: ${intentos}`
+}
+
+function modoExamen(){
+aciertos=0
+intentos=0
+preguntasExamen=0
+modoExam=true
+alert("Modo examen iniciado. Resuelve 10 ejercicios.")
+nueva()
+actualizarScore()
+}
+
+nueva()
+</script>
+
+</body>
+</html>
